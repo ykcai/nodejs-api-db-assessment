@@ -4,25 +4,31 @@ This branch (`cursor/reference-solution`) contains a complete implementation of 
 
 **Do not share this branch with candidates.**
 
-## What’s included beyond the candidate template
+## Layout
 
-- Full handlers in `src/handlers/` (customers, accounts, transactions)
-- Shared validation in `src/lib/validation.js`
-- Grader smoke script: `npm run test:smoke`
-- Postman collection under `graders/postman/`
-- Live follow-ups: [`graders/INTERVIEWER_FOLLOWUPS.md`](graders/INTERVIEWER_FOLLOWUPS.md)
-- Swagger UI at `/docs`
+```
+src/handlers/        Thin Lambda adapters (HTTP in/out)
+src/middleware/      requestId, optional API key, error mapping
+src/services/        Business rules
+src/repositories/    DynamoDB access
+src/lib/             Shared helpers (validation, responses, idempotency)
+tests/               node:test unit tests
+NOTES.md             Design trade-offs
+graders/             Rubric, scorecard, grade.js, smoke, follow-ups
+```
 
 ## Verify
 
 ```bash
 npm install
-npm run setup    # Docker required
+npm test
+npm run setup    # Docker required (or Dynalite on :8000)
 npm start
 # other terminal:
 npm run test:smoke
+npm run grade:live -- --track mid
 ```
 
 ## Candidate template
 
-Branch `cursor/candidate-assessment-template` keeps `501` stubs for distribution.
+Branch `cursor/candidate-assessment-template` (and `main`) keep `501` stubs for distribution.

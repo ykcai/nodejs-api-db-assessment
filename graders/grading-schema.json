@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Banking API Assessment Grading Schema",
+  "version": "1.0.0",
+  "description": "Weighted rubric for ranking candidate submissions. Base max 100 + bonus max 15.",
+  "scoring": {
+    "baseMax": 100,
+    "bonusMax": 15,
+    "bands": [
+      { "id": "exceptional", "min": 90, "max": 100, "label": "Strong mid / senior" },
+      { "id": "strong", "min": 75, "max": 89, "label": "Solid mid" },
+      { "id": "competent", "min": 60, "max": 74, "label": "Junior–mid hireable" },
+      { "id": "below_bar", "min": 40, "max": 59, "label": "Weak / incomplete" },
+      { "id": "fail", "min": 0, "max": 39, "label": "Do not advance" }
+    ],
+    "passFloors": {
+      "junior": 55,
+      "mid": 70,
+      "senior": 80
+    }
+  },
+  "categories": [
+    {
+      "id": "A",
+      "name": "Functional correctness",
+      "maxPoints": 30,
+      "criteria": [
+        {
+          "id": "A1",
+          "name": "Create and get customer",
+          "maxPoints": 6,
+          "requiredFor": ["junior", "mid", "senior"],
+          "evidence": ["POST /customers → 201", "GET /customers/{id} → 200", "smoke/postman"],
+          "codeHints": ["src/handlers/customers.js"]
+        },
+        {
+          "id": "A2",
+          "name": "Create and get account with balance",
+          "maxPoints": 6,
+          "requiredFor": ["junior", "mid", "senior"],
+          "evidence": ["POST .../accounts → 201", "GET /accounts/{id} includes balance"],
+          "codeHints": ["src/handlers/accounts.js"]
+        },
+        {
+          "id": "A3",
+          "name": "List accounts by customer",
+          "maxPoints": 5,
+          "requiredFor": ["junior", "mid", "senior"],
+          "evidence": ["GET .../accounts → { items: [] }"],
+          "codeHints": ["src/handlers/accounts.js"]
+        },
+        {
+          "id": "A4",
+          "name": "Core validation and not-found behavior",
+          "maxPoints": 5,
+          "requiredFor": ["junior", "mid", "senior"],
+          "evidence": ["400 on bad body", "404 on missing ids"]
+        },
+        {
+          "id": "A5",
+          "name": "Deposit and withdraw including 409 insufficient funds",
+          "maxPoints": 4,
+          "requiredFor": ["mid", "senior"],
+          "evidence": ["POST deposits/withdrawals", "409 on overdraft"],
+          "codeHints": ["src/handlers/transactions.js"]
+        },
+        {
+          "id": "A6",
+          "name": "Transfer between accounts",
+          "maxPoints": 4,
+          "requiredFor": ["senior"],
+          "evidence": ["POST /transfers → 200 with fromAccount/toAccount"],
+          "codeHints": ["src/handlers/transactions.js"]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "API / REST / OpenAPI",
+      "maxPoints": 15,
+      "criteria": [
+        {
+          "id": "B1",
+          "name": "Response bodies match OpenAPI schemas",
+          "maxPoints": 5,
+          "evidence": ["openapi/openapi.yaml field parity"]
+        },
+        {
+          "id": "B2",
+          "name": "Correct HTTP status codes",
+          "maxPoints": 4,
+          "evidence": ["201 create", "404", "400", "409"]
+        },
+        {
+          "id": "B3",
+          "name": "Consistent error envelope",
+          "maxPoints": 3,
+          "evidence": ["{ error, message } on failures"],
+          "codeHints": ["src/lib/response.js", "handlers"]
+        },
+        {
+          "id": "B4",
+          "name": "Safe GET semantics",
+          "maxPoints": 2,
+          "evidence": ["reads have no side effects"]
+        },
+        {
+          "id": "B5",
+          "name": "Docs/OpenAPI updated for new endpoints",
+          "maxPoints": 1,
+          "evidence": ["openapi or /docs changes"]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "DynamoDB and AWS patterns",
+      "maxPoints": 20,
+      "criteria": [
+        {
+          "id": "C1",
+          "name": "AWS SDK v3 Document Client usage",
+          "maxPoints": 3,
+          "codeHints": ["@aws-sdk/lib-dynamodb", "GetCommand", "PutCommand", "QueryCommand"]
+        },
+        {
+          "id": "C2",
+          "name": "Single-item reads via partition key Get",
+          "maxPoints": 3,
+          "codeHints": ["GetCommand"]
+        },
+        {
+          "id": "C3",
+          "name": "List-by-customer uses Query on CustomerIdIndex (not Scan)",
+          "maxPoints": 5,
+          "antiPatterns": ["ScanCommand for list-by-customer"],
+          "codeHints": ["QueryCommand", "CustomerIdIndex"]
+        },
+        {
+          "id": "C4",
+          "name": "Lambda / API Gateway proxy response shape",
+          "maxPoints": 3,
+          "evidence": ["statusCode", "headers", "body string"]
+        },
+        {
+          "id": "C5",
+          "name": "Conditional writes / concurrency on money movement",
+          "maxPoints": 4,
+          "codeHints": ["ConditionExpression", "TransactWriteItems"]
+        },
+        {
+          "id": "C6",
+          "name": "Environment-based config for tables/endpoint",
+          "maxPoints": 2,
+          "codeHints": ["process.env", "src/lib/dynamodb.js"]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Architecture and structure",
+      "maxPoints": 15,
+      "description": "Serverless MVC ≈ Handler(controller) → Service → Repository. Middleware scores extra.",
+      "criteria": [
+        {
+          "id": "D1",
+          "name": "Separation of concerns (thin handlers)",
+          "maxPoints": 4,
+          "codeHints": ["services/", "use-cases/", "domain/"]
+        },
+        {
+          "id": "D2",
+          "name": "Repository / data-access layer",
+          "maxPoints": 4,
+          "codeHints": ["repositories/", "dal/", "store/", "models/"]
+        },
+        {
+          "id": "D3",
+          "name": "Shared middleware or handler pipeline",
+          "maxPoints": 4,
+          "description": "Extra scoring: validation, error, logging, auth middleware wrapping handlers",
+          "codeHints": ["middleware/", "middy", "withMiddleware", "compose"]
+        },
+        {
+          "id": "D4",
+          "name": "Clear module boundaries (MVC-style layering)",
+          "maxPoints": 3,
+          "codeHints": ["handlers → service → repo", "no circular deps"]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Node.js and code quality",
+      "maxPoints": 10,
+      "criteria": [
+        {
+          "id": "E1",
+          "name": "Input validation before persistence",
+          "maxPoints": 3,
+          "codeHints": ["validation", "joi", "zod", "ajv", "manual guards"]
+        },
+        {
+          "id": "E2",
+          "name": "Centralized / consistent error handling",
+          "maxPoints": 2
+        },
+        {
+          "id": "E3",
+          "name": "Correct async/await usage",
+          "maxPoints": 2
+        },
+        {
+          "id": "E4",
+          "name": "Readable structure and low duplication",
+          "maxPoints": 2
+        },
+        {
+          "id": "E5",
+          "name": "No secrets in repo; env-based config",
+          "maxPoints": 1,
+          "antiPatterns": ["hardcoded AWS keys in source"]
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Tests and verification",
+      "maxPoints": 10,
+      "criteria": [
+        {
+          "id": "F1",
+          "name": "Automated happy-path tests for core endpoints",
+          "maxPoints": 4,
+          "codeHints": ["test/", "tests/", "*.test.js", "jest", "mocha", "node:test"]
+        },
+        {
+          "id": "F2",
+          "name": "At least one automated negative/error case",
+          "maxPoints": 3
+        },
+        {
+          "id": "F3",
+          "name": "Run instructions and sample calls documented",
+          "maxPoints": 2,
+          "codeHints": ["README.md", "NOTES.md"]
+        },
+        {
+          "id": "F4",
+          "name": "Stretch path tests",
+          "maxPoints": 1
+        }
+      ],
+      "notes": "Manual-only verification capped at 4 points total for category F."
+    },
+    {
+      "id": "G",
+      "name": "Bonus differentiators",
+      "maxPoints": 15,
+      "isBonus": true,
+      "criteria": [
+        { "id": "G1", "name": "Idempotency keys", "maxPoints": 3 },
+        { "id": "G2", "name": "Structured logging / request id", "maxPoints": 2 },
+        { "id": "G3", "name": "Pagination on list accounts", "maxPoints": 2 },
+        { "id": "G4", "name": "Safe money representation", "maxPoints": 2 },
+        { "id": "G5", "name": "API key / auth middleware sketch", "maxPoints": 2 },
+        { "id": "G6", "name": "TransactWrite for transfer", "maxPoints": 3 },
+        { "id": "G7", "name": "NOTES.md trade-offs / races", "maxPoints": 2 },
+        { "id": "G8", "name": "TS / lint / CI without hurting runnability", "maxPoints": 2 }
+      ]
+    }
+  ],
+  "architectureSignals": {
+    "middleware": {
+      "criterionIds": ["D3", "G5"],
+      "patterns": [
+        "middleware/",
+        "middy",
+        "withErrorHandler",
+        "withValidation",
+        "compose(",
+        "wrapper"
+      ],
+      "description": "Award D3 when handlers are wrapped or shared pre/post logic exists (validation, errors, logging, auth)."
+    },
+    "repository": {
+      "criterionIds": ["D2"],
+      "patterns": [
+        "repositories/",
+        "repository",
+        "dal/",
+        "dataAccess",
+        "CustomerRepository",
+        "AccountRepository"
+      ]
+    },
+    "mvcOrLayered": {
+      "criterionIds": ["D1", "D4"],
+      "patterns": [
+        "services/",
+        "controllers/",
+        "handlers/ + services/ + repositories/",
+        "use-cases/",
+        "domain/"
+      ],
+      "note": "In Lambda style, handlers act as controllers; do not require Express MVC folder names."
+    },
+    "awsBestPractices": {
+      "criterionIds": ["C1", "C2", "C3", "C4", "C5", "C6"],
+      "patterns": [
+        "Query + GSI",
+        "ConditionExpression",
+        "TransactWriteItems",
+        "API Gateway proxy response",
+        "env table names",
+        "single-purpose handlers"
+      ]
+    },
+    "nodejsApiBestPractices": {
+      "criterionIds": ["B1", "B2", "B3", "E1", "E2", "E3", "E5"],
+      "patterns": [
+        "OpenAPI contract adherence",
+        "consistent errors",
+        "validation before write",
+        "async/await",
+        "12-factor config"
+      ]
+    }
+  },
+  "penalties": [
+    {
+      "id": "P1",
+      "name": "Scan used for list-by-customer",
+      "points": -5,
+      "appliesTo": "C3",
+      "note": "Score C3 as 0; do not also apply flat -5 if already zeroed."
+    },
+    {
+      "id": "P2",
+      "name": "Hardcoded credentials in source",
+      "points": -5,
+      "alsoFailCriteria": ["E5"]
+    },
+    {
+      "id": "P3",
+      "name": "Money movement without balance guard",
+      "points": -4,
+      "appliesTo": ["A5", "A6"]
+    },
+    {
+      "id": "P4",
+      "name": "Create returns 200 instead of 201",
+      "points": -2,
+      "appliesTo": "B2"
+    },
+    {
+      "id": "P5",
+      "name": "Submission does not run via documented steps",
+      "capTotalAt": 40
+    }
+  ],
+  "recommendations": [
+    { "minTotal": 90, "recommendation": "strong_yes_mid_senior" },
+    { "minTotal": 75, "recommendation": "yes_mid_or_strong_junior" },
+    { "minTotal": 60, "recommendation": "lean_yes_junior" },
+    { "minTotal": 50, "recommendation": "hold_for_interview" },
+    { "minTotal": 0, "recommendation": "no" }
+  ]
+}

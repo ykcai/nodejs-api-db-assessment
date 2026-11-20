@@ -15,7 +15,10 @@
     "db:reset": "npm run db:create && npm run db:seed",
     "setup": "npm run db:up && node scripts/wait-for-dynamodb.js && npm run db:reset",
     "start": "npm run offline",
-    "test:smoke": "node graders/smoke.js"
+    "test": "node --test tests/**/*.test.js",
+    "test:smoke": "node graders/smoke.js",
+    "grade": "node graders/grade.js",
+    "grade:live": "node graders/grade.js --live"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.758.0",
